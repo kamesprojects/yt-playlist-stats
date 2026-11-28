@@ -1,8 +1,10 @@
 # yt-playlist-stats
 
-**Runtime** is a small serverless web app for any YouTube playlist. It shows the total runtime, statistics,
+**YT Playlist Stats** is a small serverless web app for any YouTube playlist. It shows the total runtime, statistics,
 filters and charts, and it builds a viewing plan for you. Paste a playlist link or drop a CSV, get an interactive overview,
 and close the tab: nothing is stored anywhere.
+
+![YT Playlist Stats start screen: paste a playlist link or import a CSV](docs/images/cover.png)
 
 ## Features
 
@@ -10,13 +12,22 @@ and close the tab: nothing is stored anywhere.
 - **Statistics:** count, average and median length, longest and shortest video, time at 1.5×/2×, views, likes,
   comments, upload period, and chapter, HD and caption share. Every tile can be shown or hidden.
 - **Viewing plan:** minutes or videos per day, playback speed, allowed weekdays, paused months and a start date.
+  Videos can be planned in playlist order or by length, views, likes, likes per 1k or upload date.
   It gives a finish date, a calendar heatmap and a day-by-day schedule.
+- **Viewing progress:** tick watched videos in the table, or enter how many minutes you have already watched
+  (counted in viewing order, so a video can be partly watched). The plan covers only what is left.
 - **Filters:** basic filters (search, length range, topic) and advanced filters (upload date, views, likes per 1k,
   comments, playlist position, chapters, HD, captions, channel, tag).
 - **Charts:** length distribution, cumulative runtime, uploads per year, length × views, top 10 and runtime per topic.
-- **Video table:** sortable, with toggleable columns. Each row expands to show chapters and a transcript
+- **Video table:** sortable, with toggleable columns and a *Watch* link to each video on YouTube. Each row expands to show chapters and a transcript
   in the original language or as a machine translation. A transcript can be downloaded as a Markdown note or copied.
-- **CSV export** of the filtered videos, including the plan day. CSV import accepts this export.
+- **Selection:** tick videos in the table's select column. A banner above the table (it sticks while you scroll) sums
+  their remaining length, watched time, views, likes and comments and shows their plan days. From there you can clear the selection or export only those videos.
+- **CSV export** of the filtered videos, including the plan day and the viewing progress (Watched, Watched minutes).
+  CSV import accepts this export and restores the ticked videos, so you can continue later without anything being stored.
+- **Light and dark theme** (follows the system until you switch it) and a phone layout with a menu drawer.
+
+![Results for a 106-video playlist: runtime clock, timeline, filters, statistics and the viewing plan](docs/images/results.png)
 
 ## Data sources
 
@@ -33,8 +44,8 @@ YouTube may rate-limit or block them on Vercel. Locally they work reliably.
 ### Getting a free API key
 
 1. Open https://console.cloud.google.com and create a project.
-2. Go to **APIs & Services → Library**, search for **YouTube Data API v3** and enable it.
-3. Go to **Credentials → Create credentials → API key**, then restrict the key to *YouTube Data API v3*.
+2. Go to **APIs & Services -> Library**, search for **YouTube Data API v3** and enable it.
+3. Go to **Credentials -> Create credentials -> API key**, then restrict the key to *YouTube Data API v3*.
 
 The daily quota is 10 000 units. A 100-video playlist costs about 5.
 
@@ -56,9 +67,9 @@ Every other command is in [COMMANDS.md](COMMANDS.md).
 
 ## Deploy to Vercel
 
-1. In Vercel, choose **Add New → Project** and import this GitHub repository.
+1. In Vercel, choose **Add New -> Project** and import this GitHub repository.
 2. Set **Framework Preset** to **Other**. Leave the build and output settings empty, because Vercel serves `public/`.
-3. Under **Settings → Environment Variables**, add `YT_API_KEY`. This step is optional but recommended. Then redeploy.
+3. Under **Settings -> Environment Variables**, add `YT_API_KEY`. This step is optional but recommended. Then redeploy.
 
 Vercel turns every `api/*.py` file that exposes a `handler` class into a serverless function.
 You do **not** create functions in the Vercel dashboard. Python dependencies come from `requirements.txt`.

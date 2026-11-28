@@ -23,6 +23,31 @@
 
 export const SLIDER_MAX = 100;
 
+/** @param {string} query lower-case search text @returns {string[]} its words, empty for a blank query */
+export const queryWords = (query) => query.split(/\s+/).filter(Boolean);
+
+/**
+ * Where the search words occur in `text`, for highlighting.
+ * @param {string} text
+ * @param {string[]} words lower-case search words
+ * @returns {[number, number][]} sorted, non-overlapping [start, end) ranges
+ */
+export function matchRanges(text, words) {
+  const lower = text.toLowerCase();
+  const ranges = [];
+  for (const word of words) {
+    for (let at = lower.indexOf(word); at >= 0; at = lower.indexOf(word, at + word.length)) ranges.push([at, at + word.length]);
+  }
+  ranges.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const [start, end] of ranges) {
+    const last = merged.at(-1);
+    if (last && start <= last[1]) last[1] = Math.max(last[1], end);
+    else merged.push([start, end]);
+  }
+  return merged;
+}
+
 const ADVANCED_KEYS = ["uploadedFrom", "uploadedTo", "viewsMin", "viewsMax", "likesPer1kMin", "commentsMin",
   "positionFrom", "positionTo", "chapters", "hd", "captions", "channel", "tag"];
 
@@ -53,7 +78,7 @@ const atMost = (bound, value) => bound === "" || (value != null && value <= Numb
  */
 export function matchesFilters(video, f, maxMinutes) {
   const minutes = video.duration / 60;
-  return (!f.query || f.query.split(/\s+/).every((word) => video.searchText.includes(word)))
+  return (!f.query || queryWords(f.query).every((word) => video.searchText.includes(word)))
     && minutes >= minutesAtSlider(f.lengthFrom, maxMinutes) - 1e-9
     && minutes <= minutesAtSlider(f.lengthTo, maxMinutes) + 1e-9
     && (!f.topic || video.topic === f.topic)

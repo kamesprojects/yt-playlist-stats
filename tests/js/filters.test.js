@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { SLIDER_MAX, countActiveFilters, defaultFilters, matchesFilters, minutesAtSlider } from "../../public/js/core/filters.js";
+import { SLIDER_MAX, countActiveFilters, defaultFilters, matchRanges, matchesFilters, minutesAtSlider, queryWords } from "../../public/js/core/filters.js";
 import { video } from "./helpers.js";
 
 const MAX_MINUTES = 60;
@@ -40,4 +40,11 @@ test("yes/no flags and tags", () => {
 
 test("countActiveFilters separates advanced filters", () => {
   assert.deepEqual(countActiveFilters({ ...defaultFilters(), query: "x", lengthFrom: 10, viewsMin: "5" }), { advanced: 1, total: 3 });
+});
+
+test("matchRanges finds every word case-insensitively and merges overlaps", () => {
+  assert.deepEqual(queryWords("  neural  net "), ["neural", "net"]);
+  assert.deepEqual(matchRanges("Neural Networks, neural nets", ["neural", "net"]), [[0, 6], [7, 10], [17, 23], [24, 27]]);
+  assert.deepEqual(matchRanges("abcd", ["abc", "bcd"]), [[0, 4]]);
+  assert.deepEqual(matchRanges("abc", []), []);
 });

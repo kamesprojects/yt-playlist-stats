@@ -1,6 +1,7 @@
 # Not needed at runtime on Vercel
 tests/
 scripts/
+docs/
 pyproject.toml
 requirements-dev.txt
 *.md

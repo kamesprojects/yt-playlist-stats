@@ -1,24 +1,19 @@
-/** Results header: playlist title, source badge, total runtime clock and the timeline strip. */
+/** Results header: playlist title, meta line, total runtime clock and the timeline strip. */
 
 import { formatClock, integer, sum } from "../core/format.js";
 import { state } from "../state.js";
 import { $, escapeHtml } from "./dom.js";
 import { revealVideo } from "./table-view.js";
 
-const SOURCE_LABEL = { api: "YouTube API", basic: "basic mode", csv: "CSV" };
-
 /** Render title and meta line. Call once per dataset. */
 export function renderHeader() {
   const { playlist, source, videos } = state.dataset;
   const unavailable = playlist.total - videos.length;
-  const badge = source === "basic"
-    ? `<span class="pill warn" data-tip="No YT_API_KEY: only title, duration and views.">${SOURCE_LABEL[source]}</span>`
-    : `<span class="pill">${SOURCE_LABEL[source]}</span>`;
   const parts = [
     playlist.channel && escapeHtml(playlist.channel),
     `${integer.format(videos.length)} videos`,
     unavailable > 0 && `<span class="muted">${unavailable} unavailable</span>`,
-    badge,
+    source === "csv" && `<span class="pill">CSV</span>`,
   ].filter(Boolean);
   $("#plTitle").textContent = playlist.title || "Playlist";
   $("#plMeta").innerHTML = parts.join('<span class="sep">/</span>');

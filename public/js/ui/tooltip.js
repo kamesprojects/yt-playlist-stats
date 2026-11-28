@@ -1,5 +1,6 @@
 /**
  * One global tooltip. Any element with a `data-tip` attribute shows it on hover.
+ * Help icons (`.help-wrap` with a `.help` button) open on hover via CSS and toggle on click/tap here.
  * The attribute holds trusted HTML built by the views (user text must be escaped twice:
  * once for the attribute, once for the HTML it becomes).
  */
@@ -28,4 +29,19 @@ export function initTooltip() {
   });
 
   document.addEventListener("scroll", () => { tip.hidden = true; }, { passive: true });
+
+  const closeHelp = (except) => document.querySelectorAll(".help-wrap.open").forEach((wrap) => {
+    if (wrap === except) return;
+    wrap.classList.remove("open");
+    wrap.querySelector(".help").setAttribute("aria-expanded", "false");
+  });
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest(".help");
+    const wrap = button?.closest(".help-wrap");
+    closeHelp(wrap);
+    if (!wrap) return;
+    const open = wrap.classList.toggle("open");
+    button.setAttribute("aria-expanded", String(open));
+  });
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeHelp(); });
 }

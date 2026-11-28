@@ -3,32 +3,55 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Runtime · YouTube playlist stats</title>
+<title>YT Playlist Stats</title>
 <meta name="description" content="Total runtime, statistics, filters and a viewing plan for any YouTube playlist.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='2' width='12' height='12' rx='2' fill='%23e5412d'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23e5412d'/%3E%3Cpath d='M9.5 7.5v9l7.5-4.5z' fill='%23fff'/%3E%3C/svg%3E">
 </head>
 <body>
 
+<div class="top">
 <header class="bar">
-  <a class="brand" href="./" data-home><span class="rec"></span>Runtime</a>
-  <div class="bar-actions" id="barActions" hidden>
-    <div class="pop">
-      <button class="btn ghost" id="viewBtn" aria-expanded="false" aria-controls="viewPanel">View</button>
-      <div class="pop-panel" id="viewPanel" hidden></div>
+  <a class="brand" href="./" data-home><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="var(--accent)"/><path d="M9.5 7.5v9l7.5-4.5z" fill="var(--accent-ink)"/></svg>YT Playlist Stats</a>
+  <button class="btn ghost icon menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
+    <svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+  <div class="drawer-scrim" id="drawerScrim" hidden></div>
+  <!-- Desktop: inline actions. Phone: the same element becomes a drawer sliding in from the right. -->
+  <div class="bar-end" id="drawer" role="dialog" aria-label="Menu">
+    <div class="drawer-head">
+      <span class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="var(--accent)"/><path d="M9.5 7.5v9l7.5-4.5z" fill="var(--accent-ink)"/></svg>YT Playlist Stats</span>
+      <button class="btn ghost icon" id="drawerClose" type="button" aria-label="Close menu"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
-    <button class="btn ghost" id="exportBtn">Export CSV</button>
-    <button class="btn ghost" id="newBtn">New source</button>
+    <div class="bar-actions" id="barActions" hidden>
+      <div class="pop">
+        <button class="btn plain" id="viewBtn" aria-expanded="false" aria-controls="viewPanel"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>View</span></button>
+        <div class="pop-panel" id="viewPanel" hidden></div>
+      </div>
+      <button class="btn soft" id="newBtn" data-closes-drawer><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>New source</span></button>
+      <button class="btn accent" id="exportBtn" data-closes-drawer><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Export CSV</span></button>
+    </div>
+    <hr class="drawer-sep">
+    <button class="btn ghost icon" id="themeBtn" type="button">
+      <svg id="themeSun" class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+      </svg>
+      <svg id="themeMoon" class="ico" hidden viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+        <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>
+      </svg>
+      <span class="theme-label" id="themeLabel"></span>
+    </button>
   </div>
 </header>
+</div>
 
 <main>
   <!-- Source -->
   <section id="source" class="source">
-    <h1 class="source-title">Runtime</h1>
+    <h1 class="source-title"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="var(--accent)"/><path d="M9.5 7.5v9l7.5-4.5z" fill="var(--accent-ink)"/></svg><span>YT Playlist Stats</span></h1>
     <p class="source-sub">Total runtime, statistics and a viewing plan for any YouTube playlist.</p>
 
     <div class="card source-card">
@@ -53,7 +76,6 @@
 
       <p class="err" id="srcErr" hidden></p>
     </div>
-    <p class="note mono">Data lives only in this tab's memory. Reloading the page clears it.</p>
   </section>
 
   <!-- Results -->
@@ -73,19 +95,37 @@
 
     <div class="filters card">
       <div class="f-basic">
-        <input type="search" id="fSearch" placeholder="Search titles and tags" aria-label="Search">
-        <div class="range-field">
-          <span class="f-label">Length</span>
-          <div class="dual" id="fLength">
-            <div class="fill"></div>
-            <input type="range" min="0" max="100" step="1" value="0" aria-label="Minimum length">
-            <input type="range" min="0" max="100" step="1" value="100" aria-label="Maximum length">
+        <div class="fld search-fld">
+          <div class="fld-head">
+            <label class="f-label" for="fSearch">Search</label>
+            <span class="mono f-count" id="fSearchCount" aria-live="polite" hidden></span>
           </div>
-          <span class="mono f-val" id="fLengthVal"></span>
+          <input type="search" id="fSearch" placeholder="Titles and tags" aria-describedby="fSearchCount">
+        </div>
+        <div class="fld range-field">
+          <div class="fld-head">
+            <span class="f-label help-wrap">
+              <span id="fLengthLabel">Video length</span>
+              <button type="button" class="help" aria-label="About the length filter" aria-expanded="false" aria-controls="fLengthHelp">?</button>
+              <span class="help-pop" id="fLengthHelp" role="tooltip">
+                Shows only videos whose length is between the two handles. Drag the left handle to hide
+                short videos and the right one to hide long ones. Statistics, plan, charts and table follow the filter.
+              </span>
+            </span>
+          </div>
+          <div class="range-row">
+            <span class="mono f-end" id="fLengthFrom"></span>
+            <div class="dual" id="fLength" role="group" aria-labelledby="fLengthLabel">
+              <div class="fill"></div>
+              <input type="range" min="0" max="100" step="1" value="0" aria-label="Shortest video length">
+              <input type="range" min="0" max="100" step="1" value="100" aria-label="Longest video length">
+            </div>
+            <span class="mono f-end" id="fLengthTo"></span>
+          </div>
         </div>
         <select id="fTopic" aria-label="Topic" hidden></select>
         <button class="btn ghost" id="advBtn" aria-expanded="false" aria-controls="fAdvanced">Advanced <span class="badge" id="advCount" hidden></span></button>
-        <button class="btn link" id="resetBtn" hidden>Clear filters</button>
+        <button class="btn link" id="resetBtn" disabled>Clear filters</button>
       </div>
       <div class="f-adv" id="fAdvanced" hidden></div>
     </div>
@@ -105,6 +145,18 @@
               <input type="range" id="planAmount" aria-label="Daily budget">
               <input type="number" id="planAmountNum" class="num mono" min="1" aria-label="Daily budget">
             </div>
+          </div>
+          <div class="ctl">
+            <label class="f-label" for="planOrder">Viewing order</label>
+            <select id="planOrder"></select>
+          </div>
+          <div class="ctl">
+            <label class="f-label" for="planWatched">Already watched <span class="muted">(minutes, in viewing order)</span></label>
+            <div class="slider-row">
+              <input type="number" id="planWatched" class="num mono" min="0" step="1">
+              <span class="muted small" id="planWatchedNote"></span>
+            </div>
+            <button class="btn link reset" id="planWatchedReset" hidden>Reset progress</button>
           </div>
           <div class="ctl">
             <span class="f-label">Playback speed</span>
@@ -151,7 +203,16 @@
     <details class="sec" id="secTable" open>
       <summary><span>Videos</span><span class="sum-hint mono" id="tableHint"></span></summary>
       <div class="sec-body">
-        <div class="table-wrap">
+        <div class="sel-bar card" id="selBar" role="region" aria-label="Selected videos" hidden>
+          <dl class="sel-stats" id="selStats"></dl>
+          <div class="sel-actions">
+            <button class="btn ghost" id="selClear">Unselect all</button>
+            <button class="btn" id="selExport">Export selected CSV</button>
+          </div>
+        </div>
+        <!-- Column names that stick below the banner; a copy of the table head kept in line with the table. -->
+        <div class="thead-float" id="theadFloat"><table class="vt"><thead></thead></table></div>
+        <div class="table-wrap" id="tableWrap">
           <table class="vt" id="videoTable">
             <thead></thead>
             <tbody></tbody>

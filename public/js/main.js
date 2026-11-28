@@ -9,12 +9,15 @@ import { detectCapabilities, normalizeDataset } from "./core/model.js";
 import { notify, state, subscribe } from "./state.js";
 import { renderCharts, initChartsView } from "./ui/charts-view.js";
 import { $, downloadText, safeFileName } from "./ui/dom.js";
+import { initDrawer } from "./ui/drawer.js";
 import { initFiltersView, renderFilterControls, syncBadges } from "./ui/filters-view.js";
-import { initPlannerView, renderPlanner } from "./ui/planner-view.js";
+import { initPlannerView, renderPlanControls, renderPlanner } from "./ui/planner-view.js";
+import { initSelectionView, renderSelection } from "./ui/selection-view.js";
 import { initSourceView, showSource } from "./ui/source-view.js";
 import { renderStats } from "./ui/stats-view.js";
 import { initSummaryView, renderHeader, renderSummary } from "./ui/summary-view.js";
 import { initTableView, renderTable, sortVideos } from "./ui/table-view.js";
+import { initTheme } from "./ui/theme.js";
 import { initTooltip } from "./ui/tooltip.js";
 import { initViewPanel, renderViewPanel } from "./ui/view-panel.js";
 
@@ -28,7 +31,10 @@ function loadDataset(raw) {
     sort: { key: "n", direction: 1 },
     page: 1,
   });
+  state.plan.watched = new Set(dataset.videos.filter((v) => v.watched).map((v) => v.n));
+  state.plan.watchedMinutes = 0;
   state.expanded.clear();
+  state.selected.clear();
   state.transcripts.clear();
   state.transcriptLang.clear();
   notify("dataset");
@@ -36,6 +42,8 @@ function loadDataset(raw) {
 
 function closeDataset() {
   state.dataset = null;
+  state.selected.clear();
+  renderSelection();
   $("#results").hidden = true;
   $("#barActions").hidden = true;
   showSource();
@@ -54,9 +62,10 @@ function renderAll() {
   applySectionVisibility();
   renderSummary();
   renderStats();
-  renderPlanner(); // before the table: fills state.planByVideo
+  renderPlanner(); // before the table: fills state.planByVideo and state.watchedByVideo
   renderCharts();
   renderTable();
+  renderSelection();
 }
 
 subscribe((scope) => {
@@ -68,6 +77,7 @@ subscribe((scope) => {
       $("#barActions").hidden = false;
       renderHeader();
       renderFilterControls();
+      renderPlanControls();
       renderViewPanel();
       state.filtered = state.dataset.videos;
       renderAll();
@@ -82,6 +92,7 @@ subscribe((scope) => {
     case "plan":
       renderPlanner();
       renderTable();
+      renderSelection();
       break;
     case "view":
       renderViewPanel();
@@ -89,10 +100,13 @@ subscribe((scope) => {
       break;
     case "table":
       renderTable();
+      renderSelection();
       break;
   }
 });
 
+initTheme();
+initDrawer();
 initTooltip();
 initSourceView(loadDataset);
 initSummaryView();
@@ -100,6 +114,7 @@ initFiltersView();
 initPlannerView();
 initChartsView();
 initTableView();
+initSelectionView();
 initViewPanel();
 
 $("#newBtn").addEventListener("click", closeDataset);
@@ -110,5 +125,5 @@ $("[data-home]").addEventListener("click", (event) => {
 });
 $("#exportBtn").addEventListener("click", () => {
   const name = safeFileName(state.dataset.playlist.title ?? "playlist");
-  downloadText(`${name}.csv`, datasetToCsv(sortVideos(state.filtered), state.planByVideo), "text/csv;charset=utf-8");
+  downloadText(`${name}.csv`, datasetToCsv(sortVideos(state.filtered), state.planByVideo, state.watchedByVideo), "text/csv;charset=utf-8");
 });

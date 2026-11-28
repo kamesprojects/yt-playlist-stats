@@ -22,7 +22,7 @@ test("imports the legacy Slovak export", () => {
     {
       n: 1, id: "Gv9_4yMHFhI", url: "https://www.youtube.com/watch?v=Gv9_4yMHFhI", title: "A Gentle Introduction",
       channel: undefined, topic: "Základy ML", duration: 765, date: "2018-11-26", views: 1811674, likes: 27835,
-      comments: undefined, tags: [], chapters: [], chapterCount: 7, hd: true, captions: true, transcript: "ručný",
+      comments: undefined, tags: [], chapters: [], chapterCount: 7, hd: true, captions: true, transcript: "ručný", watched: undefined,
     },
   );
 });
@@ -50,4 +50,15 @@ test("export can be imported again without losing data", () => {
   assert.equal(again.date, "2024-01-02");
   assert.deepEqual(again.tags, ["a", "b"]);
   assert.equal(again.id, "Gv9_4yMHFhI");
+});
+
+test("exports viewing progress and imports the watched flag again", () => {
+  const raw = datasetFromCsv("Title,Duration\nA,0:10:00\nB,0:10:00\nC,0:10:00", "x.csv");
+  const { videos } = normalizeDataset(raw, TODAY);
+  const csv = datasetToCsv(videos, new Map(), new Map([[1, 600], [2, 150]]));
+
+  const header = parseCsv(csv)[0];
+  const rows = parseCsv(csv).slice(1).map((r) => [r[header.indexOf("Watched")], r[header.indexOf("Watched minutes")]]);
+  assert.deepEqual(rows, [["yes", "10.00"], ["no", "2.50"], ["no", "0.00"]]);
+  assert.deepEqual(datasetFromCsv(csv, "x.csv").videos.map((v) => v.watched), [true, false, false]);
 });

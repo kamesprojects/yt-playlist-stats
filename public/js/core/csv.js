@@ -13,7 +13,7 @@ import { formatClock, toIsoDate } from "./format.js";
  * One CSV column. `header` is written on export; `aliases` are extra names accepted on import.
  * `parse` (import) returns the field value from a cell; `format` (export) returns the cell text.
  * @typedef {{key: string, header: string, aliases?: string[], parse?: (cell: string) => any,
- *            format?: (video: import("./model.js").Video, plan?: PlanEntry) => any}} Column
+ *            format?: (video: import("./model.js").Video, plan?: PlanEntry, watchedSeconds?: number) => any}} Column
  * @typedef {{day: number, date: Date}} PlanEntry
  */
 
@@ -74,6 +74,8 @@ const COLUMNS = [
   { key: "tags", header: "Tags", aliases: ["tagy"], parse: (c) => c.split(",").map((t) => t.trim()).filter(Boolean), format: (v) => v.tags.join(", ") },
   { key: "planDay", header: "Plan day", format: (_, plan) => plan?.day },
   { key: "planDate", header: "Plan date", format: (_, plan) => plan && toIsoDate(plan.date) },
+  { key: "watched", header: "Watched", aliases: ["pozreté"], parse: parseBool, format: (v, _, seen = 0) => yesNo(seen >= v.duration) },
+  { key: "watchedMinutes", header: "Watched minutes", format: (_, __, seen = 0) => (seen / 60).toFixed(2) },
   { key: "url", header: "URL", parse: text, format: (v) => v.url },
 ];
 
@@ -145,6 +147,7 @@ export function datasetFromCsv(input, fileName) {
       hd: field.maxHeight != null ? field.maxHeight >= 720 : field.hd,
       captions: field.captions ?? (field.transcript ? !["none", "nie", "no"].includes(field.transcript.toLowerCase()) : null),
       transcript: field.transcript,
+      watched: field.watched,
     };
   }).filter((v) => v.title && v.duration > 0);
 
@@ -155,14 +158,15 @@ export function datasetFromCsv(input, fileName) {
 /**
  * @param {import("./model.js").Video[]} videos rows in output order
  * @param {Map<number, PlanEntry>} plan viewing plan keyed by playlist position
+ * @param {Map<number, number>} [watchedSeconds] viewing progress keyed by playlist position
  * @returns {string} CSV text with BOM
  */
-export function datasetToCsv(videos, plan) {
+export function datasetToCsv(videos, plan, watchedSeconds = new Map()) {
   const columns = COLUMNS.filter((c) => c.format);
   const quote = (value) => {
     const s = value == null ? "" : String(value);
     return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
   };
-  const lines = videos.map((v) => columns.map((c) => quote(c.format(v, plan.get(v.n)))).join(","));
+  const lines = videos.map((v) => columns.map((c) => quote(c.format(v, plan.get(v.n), watchedSeconds.get(v.n)))).join(","));
   return `﻿${[columns.map((c) => c.header).join(","), ...lines].join("\r\n")}`;
 }

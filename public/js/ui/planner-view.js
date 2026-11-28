@@ -1,9 +1,10 @@
-/** Viewing planner: controls, result figures, calendar heatmap and day-by-day schedule. */
+/** Viewing planner: controls, viewing progress, result figures, calendar heatmap and day-by-day schedule. */
 
-import { computePlan, weekdayIndex } from "../core/plan.js";
+import { PLAN_ORDERS, applyProgress, computePlan, orderVideos, weekdayIndex } from "../core/plan.js";
 import { decimal, formatClock, formatDate, formatDateLong, formatMinutes, formatSpeed, fromIsoDate, integer, sum, toIsoDate } from "../core/format.js";
 import { notify, state } from "../state.js";
 import { $, $$, escapeHtml } from "./dom.js";
+import { pruneWatchedSelection } from "./table-view.js";
 
 const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -11,6 +12,11 @@ const SLIDER = { minutes: { min: 5, max: 300, step: 5 }, videos: { min: 1, max: 
 const MAX_SCHEDULE_ROWS = 400;
 const MAX_CALENDAR_WEEKS = 160;
 const DAY_MS = 86_400_000;
+/** @type {Record<keyof typeof PLAN_ORDERS, string>} */
+const ORDER_LABELS = {
+  playlist: "Playlist order", shortest: "Shortest first", longest: "Longest first", views: "Most viewed first",
+  likes: "Most liked first", likesPer1k: "Most likes per 1k views", oldest: "Oldest upload first", newest: "Newest upload first",
+};
 
 const budgetKey = () => (state.plan.mode === "minutes" ? "minutesPerDay" : "videosPerDay");
 
@@ -32,7 +38,33 @@ function syncControls() {
   $("#planMonths").innerHTML = chips(MONTHS, plan.months, "month");
   $("#planStart").value = toIsoDate(plan.start);
   $("#planFiltered").checked = plan.onlyFiltered;
+  $("#planOrder").value = plan.order;
+  $("#planWatched").value = plan.watchedMinutes;
+  $("#planWatchedReset").hidden = !plan.watched.size && !plan.watchedMinutes;
 }
+
+/** Fill the order select with the orders the dataset supports (capabilities differ per dataset). */
+export function renderPlanControls() {
+  const available = Object.keys(PLAN_ORDERS).filter((key) => !PLAN_ORDERS[key].needs || state.caps[PLAN_ORDERS[key].needs]);
+  if (!available.includes(state.plan.order)) state.plan.order = "playlist";
+  $("#planOrder").innerHTML = available.map((key) => `<option value="${key}">${ORDER_LABELS[key]}</option>`).join("");
+  syncControls();
+}
+
+/** Progress figures, shown with and without a plan. */
+function progressStats(videos, remaining) {
+  const done = videos.filter((v) => state.watchedByVideo.get(v.n) >= v.duration).length;
+  const total = sum(videos.map((v) => v.duration));
+  const left = sum(remaining.map((v) => v.duration));
+  const share = total ? Math.round((1 - left / total) * 100) : 0;
+  return [
+    ["Watched", `${integer.format(done)} / ${integer.format(videos.length)}`],
+    ["Progress", `${share} %`],
+    ["Left at 1×", formatClock(left)],
+  ];
+}
+
+const statsHtml = (rows) => rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("");
 
 /** Calendar heatmap (weeks as columns, Monday on top) as an SVG string. */
 function calendarSvg(plan) {
@@ -74,16 +106,24 @@ function calendarSvg(plan) {
   return `<svg class="calendar" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${parts.join("")}</svg>`;
 }
 
-/** Recompute the plan, store per-video plan days for the table/CSV, and render the planner. */
+/** Recompute progress and plan, store per-video plan days and progress for the table/CSV, and render the planner. */
 export function renderPlanner() {
-  const videos = [...(state.plan.onlyFiltered ? state.filtered : state.dataset.videos)].sort((a, b) => a.n - b.n);
-  const plan = computePlan(videos, state.plan);
+  const videos = orderVideos(state.plan.onlyFiltered ? state.filtered : state.dataset.videos, state.plan.order);
+  const { remaining, watchedSeconds } = applyProgress(videos, state.plan.watched, state.plan.watchedMinutes);
+  state.watchedByVideo = watchedSeconds;
+  pruneWatchedSelection(); // a video is either watched or selected to watch, never both
+  const progress = progressStats(videos, remaining);
+  const plan = videos.length && !remaining.length ? { error: "Everything is watched." } : computePlan(remaining, state.plan);
   state.planByVideo.clear();
+  syncControls();
+
+  const marked = videos.filter((v) => state.plan.watched.has(v.n)).length;
+  $("#planWatchedNote").textContent = marked ? `+ ${integer.format(marked)} ticked in the table` : "or tick videos in the table";
 
   if ("error" in plan) {
     $("#planEnd").textContent = "—";
     $("#planHint").textContent = "";
-    $("#planStats").innerHTML = `<div><dd class="err">${escapeHtml(plan.error)}</dd></div>`;
+    $("#planStats").innerHTML = `<div><dd class="err">${escapeHtml(plan.error)}</dd></div>${videos.length ? statsHtml(progress) : ""}`;
     $("#planCalendar").innerHTML = "";
     $("#planList").innerHTML = "";
     return;
@@ -91,14 +131,16 @@ export function renderPlanner() {
 
   plan.days.forEach((day, i) => day.videos.forEach((v) => state.planByVideo.set(v.n, { day: i + 1, date: day.date })));
   const calendarDays = Math.round((plan.end - plan.start) / DAY_MS) + 1;
-  const fullRuntime = sum(videos.map((v) => v.duration));
+  const fullRuntime = sum(remaining.map((v) => v.duration));
   const overBudget = state.plan.mode === "minutes"
     ? plan.days.filter((d) => d.seconds > state.plan.minutesPerDay * 60 + 1).length
     : 0;
 
   $("#planEnd").textContent = formatDateLong(plan.end);
-  $("#planHint").textContent = `${plan.days.length} days · until ${formatDate(plan.end)}`;
-  $("#planStats").innerHTML = [
+  const progressHint = state.watchedByVideo.size ? ` · ${progress[1][1]} watched` : "";
+  $("#planHint").textContent = `${plan.days.length} days · until ${formatDate(plan.end)}${progressHint}`;
+  $("#planStats").innerHTML = statsHtml([
+    ...(state.watchedByVideo.size ? progress : []),
     ["Viewing days", integer.format(plan.days.length)],
     ["Calendar days", integer.format(calendarDays)],
     ["Weeks", decimal.format(calendarDays / 7)],
@@ -106,9 +148,9 @@ export function renderPlanner() {
     [`Watch time at ${formatSpeed(state.plan.speed)}`, formatClock(plan.watchSeconds)],
     ["Time saved", state.plan.speed > 1 ? formatClock(fullRuntime - plan.watchSeconds) : "—"],
     ["Average per day", formatMinutes(plan.watchSeconds / plan.days.length / 60)],
-    ["Videos per day", decimal.format(videos.length / plan.days.length)],
+    ["Videos per day", decimal.format(remaining.length / plan.days.length)],
     ...(overBudget ? [["Days over budget", String(overBudget)]] : []),
-  ].map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("");
+  ]);
 
   $("#planCalendar").innerHTML = calendarSvg(plan);
   const rows = plan.days.slice(0, MAX_SCHEDULE_ROWS).map((day, i) => `
@@ -155,4 +197,14 @@ export function initPlannerView() {
     changed();
   });
   $("#planFiltered").addEventListener("change", (event) => { state.plan.onlyFiltered = event.target.checked; changed(); });
+  $("#planOrder").addEventListener("change", (event) => { state.plan.order = event.target.value; changed(); });
+  $("#planWatched").addEventListener("change", (event) => {
+    state.plan.watchedMinutes = Math.max(0, Math.round(Number(event.target.value) || 0));
+    changed();
+  });
+  $("#planWatchedReset").addEventListener("click", () => {
+    state.plan.watched.clear();
+    state.plan.watchedMinutes = 0;
+    changed();
+  });
 }

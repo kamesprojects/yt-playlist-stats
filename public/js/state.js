@@ -7,7 +7,7 @@
  * Update scopes passed to notify():
  *   "dataset" – a new playlist/CSV was loaded
  *   "filters" – filter values changed (recompute state.filtered)
- *   "plan"    – planner options changed
+ *   "plan"    – planner options or viewing progress changed
  *   "view"    – visibility toggles changed
  *   "table"   – sort, paging or expanded rows changed
  */
@@ -30,7 +30,7 @@ export const state = {
     sections: { timeline: true, stats: true, planner: true, charts: true, table: true },
     stats: new Set(["count", "total", "average", "median", "longest", "views", "likes", "period"]),
     charts: new Set(["lengths", "cumulative", "years", "scatter", "top", "topics"]),
-    columns: new Set(["n", "duration", "date", "views", "likes", "likesPer1k", "chapters", "planDay"]),
+    columns: new Set(["n", "watched", "link", "duration", "date", "views", "likes", "likesPer1k", "chapters", "planDay"]),
   },
   plan: {
     mode: /** @type {"minutes"|"videos"} */ ("minutes"),
@@ -41,11 +41,21 @@ export const state = {
     months: new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
     start: startOfToday(),
     onlyFiltered: true,
+    /** @type {keyof typeof import("./core/plan.js").PLAN_ORDERS} */
+    order: "playlist",
+    /** @type {Set<number>} playlist positions the user marked as watched */
+    watched: new Set(),
+    /** minutes of video watched in addition to the marked videos, consumed in viewing order */
+    watchedMinutes: 0,
   },
   /** @type {Map<number, {day: number, date: Date}>} plan entry per playlist position */
   planByVideo: new Map(),
+  /** @type {Map<number, number>} watched seconds per playlist position (only videos with progress) */
+  watchedByVideo: new Map(),
   sort: { key: "n", direction: 1 },
   page: 1,
+  /** @type {Set<number>} playlist positions ticked in the select column (selection banner) */
+  selected: new Set(),
   /** @type {Set<number>} playlist positions with an expanded detail row */
   expanded: new Set(),
   /** @type {Map<string, any>} transcript cache, key `${videoId}|${lang}`; value Transcript | "loading" | {error} */

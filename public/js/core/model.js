@@ -22,6 +22,7 @@
  * @property {string|null} [topic]       only from CSV
  * @property {string|null} [transcript]  only from CSV ("manual", "automatic", "none", …)
  * @property {string} [url]
+ * @property {boolean|null} [watched]    only from CSV: marked as watched in an earlier export
  *
  * @typedef {RawVideo & {
  *   url: string, tags: string[], chapters: Chapter[], chapterCount: number|null,
@@ -81,6 +82,34 @@ export function normalizeVideo(raw, source, today) {
  */
 export function normalizeDataset(raw, today = startOfToday()) {
   return { ...raw, videos: raw.videos.map((v) => normalizeVideo(v, raw.source, today)) };
+}
+
+/** @param {string} text @returns {string[]} lower-case words (letters and digits), for loose comparisons */
+const wordsOf = (text) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+
+/**
+ * Tags worth showing next to a video: drops tags made only of words from the channel name
+ * ("StatQuest", "Josh Starmer" for "StatQuest with Josh Starmer"), tags containing the whole
+ * channel name, and duplicates that differ only in case or punctuation.
+ * Search still uses all tags.
+ * @param {Video} video
+ * @param {number} limit maximum number of tags returned
+ * @returns {string[]} tags in their original order
+ */
+export function displayTags(video, limit) {
+  const channelWords = wordsOf(video.channel ?? "");
+  const channel = new Set(channelWords);
+  const channelKey = channelWords.join("");
+  const seen = new Set();
+  return video.tags.filter((tag) => {
+    const words = wordsOf(tag);
+    const key = words.join("");
+    // Every word is part of the channel name, or the tag contains the whole channel name.
+    const ofChannel = channel.size > 0 && (words.every((w) => channel.has(w)) || key.includes(channelKey));
+    if (!key || ofChannel || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).slice(0, limit);
 }
 
 /**

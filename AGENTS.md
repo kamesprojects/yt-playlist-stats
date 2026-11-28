@@ -55,9 +55,9 @@ api/                    Vercel function entrypoints ONLY. One file = one route (
                         Never: business logic, parsing, YouTube calls, helper functions.
 ytstats/                Python domain package, framework-free.
   models.py             TypedDict JSON contracts (mirror of public/js/core/model.js typedefs).
-  errors.py             InputError (→400) and UpstreamError (→502). Add new error types here only.
+  errors.py             InputError (->400) and UpstreamError (->502). Add new error types here only.
   ids.py                Validation/parsing of user-supplied identifiers.
-  chapters.py           Description → chapters.
+  chapters.py           Description -> chapters.
   youtube_api.py        YouTube Data API v3 client (official, needs key).
   ytdlp_client.py       yt-dlp access: basic playlist mode and transcripts.
   service.py            Use cases called by api/. Chooses the data source.
@@ -71,6 +71,7 @@ public/                 Static site root served by Vercel. Everything here is pu
   js/services/api.js    The only place that calls fetch().
   js/ui/                One *-view.js per screen area; config arrays (STAT_TILES, CHARTS, COLUMNS) live next to their view.
 scripts/                Developer tooling (dev_server.py). Never deployed (.vercelignore).
+docs/images/            Screenshots used by README.md. Never deployed (.vercelignore).
 tests/python/           pytest, one test file per ytstats module.
 tests/js/               node:test, one test file per core/ module.
 ```
@@ -101,7 +102,7 @@ preferred (`urllib`, not `requests`). Add a runtime dependency only when it is u
 User text that goes into HTML passes through `escapeHtml`. Text inside `data-tip` attributes is escaped twice.
 
 **CSS**: use the tokens in `:root`. Never hard-code colours in components. Every new colour needs a dark-mode
-value. Keep the visual language: monospace numbers, one accent colour, and no gradients, glows or emoji.
+value. Keep the visual language: monospace numbers, one accent colour, and no emoji.
 
 ## Testing and definition of done
 

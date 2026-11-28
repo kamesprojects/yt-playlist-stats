@@ -1,7 +1,7 @@
 /** Filter bar: basic controls always visible, advanced controls generated from dataset capabilities. */
 
 import { SLIDER_MAX, countActiveFilters, defaultFilters, minutesAtSlider } from "../core/filters.js";
-import { formatMinutes } from "../core/format.js";
+import { formatMinutes, integer } from "../core/format.js";
 import { notify, state } from "../state.js";
 import { $, $$, escapeHtml } from "./dom.js";
 
@@ -71,16 +71,19 @@ function syncLengthSlider() {
   state.filters.lengthTo = Number(high.value);
   $("#fLength .fill").style.left = `${state.filters.lengthFrom}%`;
   $("#fLength .fill").style.right = `${SLIDER_MAX - state.filters.lengthTo}%`;
-  const upper = minutesAtSlider(state.filters.lengthTo, state.maxMinutes);
-  $("#fLengthVal").textContent = `${formatMinutes(minutesAtSlider(state.filters.lengthFrom, state.maxMinutes))} – ${formatMinutes(Math.min(upper, state.maxMinutes))}`;
+  $("#fLengthFrom").textContent = formatMinutes(minutesAtSlider(state.filters.lengthFrom, state.maxMinutes));
+  $("#fLengthTo").textContent = formatMinutes(Math.min(minutesAtSlider(state.filters.lengthTo, state.maxMinutes), state.maxMinutes));
 }
 
-/** Update the advanced-filter badge and the reset link. */
+/** Update the search match count, the advanced-filter badge and the reset link. */
 export function syncBadges() {
+  const count = state.filtered.length;
+  $("#fSearchCount").hidden = !state.filters.query;
+  $("#fSearchCount").textContent = `${integer.format(count)} ${count === 1 ? "match" : "matches"}`;
   const active = countActiveFilters(state.filters);
   $("#advCount").hidden = !active.advanced;
   $("#advCount").textContent = active.advanced;
-  $("#resetBtn").hidden = !active.total;
+  $("#resetBtn").disabled = !active.total;
 }
 
 export function initFiltersView() {

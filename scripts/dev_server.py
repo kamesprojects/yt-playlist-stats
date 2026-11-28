@@ -39,6 +39,12 @@ def load_function(name: str):
     return module.handler
 
 
+class DevServer(ThreadingHTTPServer):
+    # On Windows SO_REUSEADDR lets several servers bind the same port, and requests then reach
+    # an arbitrary (often stale) one. Keep it only where it means "reuse a port in TIME_WAIT".
+    allow_reuse_address = sys.platform != "win32"
+
+
 class DevHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT / "public"), **kwargs)
@@ -56,5 +62,14 @@ if __name__ == "__main__":
     load_dotenv(ROOT / ".env")
     port = int(os.environ.get("PORT", "3000"))
     mode = "YouTube Data API" if os.environ.get("YT_API_KEY") else "basic mode (no YT_API_KEY)"
-    print(f"http://localhost:{port}  ·  {mode}")
-    ThreadingHTTPServer(("127.0.0.1", port), DevHandler).serve_forever()
+    try:
+        server = DevServer(("127.0.0.1", port), DevHandler)
+    except OSError:
+        sys.exit(f"Port {port} is already in use. Stop the other server or run with PORT=<other port>.")
+    print(f"http://localhost:{port}  ·  {mode}  ·  Ctrl+C to stop")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("Server stopped.")
+    finally:
+        server.server_close()
