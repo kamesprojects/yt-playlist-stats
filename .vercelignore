@@ -1,0 +1,12 @@
+# Not needed at runtime on Vercel
+tests/
+scripts/
+pyproject.toml
+requirements-dev.txt
+*.md
+.env
+.env.*
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/

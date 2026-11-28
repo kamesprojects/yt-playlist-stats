@@ -1,0 +1,12 @@
+{
+  "name": "yt-playlist-stats",
+  "private": true,
+  "type": "module",
+  "description": "Frontend has no build step and no npm dependencies; this file only enables ES modules and the test script.",
+  "scripts": {
+    "test": "node --test \"tests/js/*.test.js\""
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

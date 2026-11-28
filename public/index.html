@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runtime · YouTube playlist stats</title>
+<meta name="description" content="Total runtime, statistics, filters and a viewing plan for any YouTube playlist.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='2' width='12' height='12' rx='2' fill='%23e5412d'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<header class="bar">
+  <a class="brand" href="./" data-home><span class="rec"></span>Runtime</a>
+  <div class="bar-actions" id="barActions" hidden>
+    <div class="pop">
+      <button class="btn ghost" id="viewBtn" aria-expanded="false" aria-controls="viewPanel">View</button>
+      <div class="pop-panel" id="viewPanel" hidden></div>
+    </div>
+    <button class="btn ghost" id="exportBtn">Export CSV</button>
+    <button class="btn ghost" id="newBtn">New source</button>
+  </div>
+</header>
+
+<main>
+  <!-- Source -->
+  <section id="source" class="source">
+    <h1 class="source-title">Runtime</h1>
+    <p class="source-sub">Total runtime, statistics and a viewing plan for any YouTube playlist.</p>
+
+    <div class="card source-card">
+      <div class="seg" role="tablist">
+        <button role="tab" class="on" data-src="url">Link</button>
+        <button role="tab" data-src="csv">CSV</button>
+      </div>
+
+      <form id="urlForm" class="src-pane">
+        <input id="urlInput" type="url" inputmode="url" autocomplete="off" spellcheck="false"
+               placeholder="https://youtube.com/playlist?list=…" aria-label="Playlist link" required>
+        <button class="btn primary" type="submit" id="loadBtn">Load</button>
+      </form>
+
+      <div id="csvPane" class="src-pane" hidden>
+        <label class="drop" id="drop">
+          <input type="file" id="csvInput" accept=".csv,text/csv" hidden>
+          <span>Drop a CSV here or <u>choose a file</u></span>
+          <span class="drop-sub mono">exported by this app · comma or semicolon</span>
+        </label>
+      </div>
+
+      <p class="err" id="srcErr" hidden></p>
+    </div>
+    <p class="note mono">Data lives only in this tab's memory. Reloading the page clears it.</p>
+  </section>
+
+  <!-- Results -->
+  <section id="results" class="reveal" hidden>
+    <div class="head">
+      <div>
+        <h2 id="plTitle"></h2>
+        <p class="meta" id="plMeta"></p>
+      </div>
+      <div class="tc-block">
+        <div class="tc mono" id="tcTotal">0:00:00</div>
+        <div class="tc-label" id="tcLabel"></div>
+      </div>
+    </div>
+
+    <div class="track" id="timeline" aria-label="Playlist timeline"></div>
+
+    <div class="filters card">
+      <div class="f-basic">
+        <input type="search" id="fSearch" placeholder="Search titles and tags" aria-label="Search">
+        <div class="range-field">
+          <span class="f-label">Length</span>
+          <div class="dual" id="fLength">
+            <div class="fill"></div>
+            <input type="range" min="0" max="100" step="1" value="0" aria-label="Minimum length">
+            <input type="range" min="0" max="100" step="1" value="100" aria-label="Maximum length">
+          </div>
+          <span class="mono f-val" id="fLengthVal"></span>
+        </div>
+        <select id="fTopic" aria-label="Topic" hidden></select>
+        <button class="btn ghost" id="advBtn" aria-expanded="false" aria-controls="fAdvanced">Advanced <span class="badge" id="advCount" hidden></span></button>
+        <button class="btn link" id="resetBtn" hidden>Clear filters</button>
+      </div>
+      <div class="f-adv" id="fAdvanced" hidden></div>
+    </div>
+
+    <div class="tiles" id="stats"></div>
+
+    <details class="sec" id="secPlan" open>
+      <summary><span>Viewing plan</span><span class="sum-hint mono" id="planHint"></span></summary>
+      <div class="sec-body plan">
+        <div class="plan-controls">
+          <div class="ctl">
+            <div class="seg small" id="planMode">
+              <button data-mode="minutes">Minutes per day</button>
+              <button data-mode="videos">Videos per day</button>
+            </div>
+            <div class="slider-row">
+              <input type="range" id="planAmount" aria-label="Daily budget">
+              <input type="number" id="planAmountNum" class="num mono" min="1" aria-label="Daily budget">
+            </div>
+          </div>
+          <div class="ctl">
+            <span class="f-label">Playback speed</span>
+            <div class="slider-row">
+              <input type="range" id="planSpeed" min="0.5" max="3" step="0.25" aria-label="Playback speed">
+              <output class="mono num-out" id="planSpeedOut"></output>
+            </div>
+          </div>
+          <div class="ctl">
+            <span class="f-label">Weekdays</span>
+            <div class="chips" id="planDays"></div>
+          </div>
+          <div class="ctl">
+            <span class="f-label">Months <span class="muted">(off = break)</span></span>
+            <div class="chips" id="planMonths"></div>
+          </div>
+          <div class="ctl row2">
+            <label class="f-label" for="planStart">Start</label>
+            <input type="date" id="planStart">
+            <label class="check"><input type="checkbox" id="planFiltered"> filtered videos only</label>
+          </div>
+        </div>
+
+        <div class="plan-out">
+          <div class="plan-end">
+            <span class="f-label">Finished on</span>
+            <strong id="planEnd">—</strong>
+          </div>
+          <dl class="plan-stats" id="planStats"></dl>
+          <div class="cal-wrap" id="planCalendar"></div>
+          <details class="sub">
+            <summary>Day-by-day schedule</summary>
+            <ol class="schedule" id="planList"></ol>
+          </details>
+        </div>
+      </div>
+    </details>
+
+    <details class="sec" id="secCharts" open>
+      <summary><span>Charts</span></summary>
+      <div class="sec-body charts" id="charts"></div>
+    </details>
+
+    <details class="sec" id="secTable" open>
+      <summary><span>Videos</span><span class="sum-hint mono" id="tableHint"></span></summary>
+      <div class="sec-body">
+        <div class="table-wrap">
+          <table class="vt" id="videoTable">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <button class="btn ghost more" id="moreBtn" hidden></button>
+      </div>
+    </details>
+  </section>
+</main>
+
+<div class="tip" id="tip" hidden></div>
+<div class="loading" id="loading" hidden><div class="scan"></div><span class="mono">Loading playlist</span></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

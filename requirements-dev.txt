@@ -1,0 +1,4 @@
+# Local development: runtime dependencies + test and lint tools.
+-r requirements.txt
+pytest>=8.3
+ruff>=0.8

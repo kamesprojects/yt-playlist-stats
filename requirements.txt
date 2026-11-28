@@ -1,0 +1,3 @@
+# Runtime dependencies, installed by Vercel for the functions in api/.
+# yt-dlp must stay recent: YouTube changes break older versions.
+yt-dlp>=2026.11.23
