@@ -22,7 +22,8 @@ and close the tab: nothing is stored anywhere.
 - **Video table:** sortable, with toggleable columns and a *Watch* link to each video on YouTube. Each row expands to show chapters and a transcript
   in the original language or as a machine translation. A transcript can be downloaded as a Markdown note or copied.
 - **Selection:** tick videos in the table's select column. A banner above the table (it sticks while you scroll) sums
-  their remaining length, watched time, views, likes and comments and shows their plan days. From there you can clear the selection or export only those videos.
+  their remaining length, views, likes and comments and shows their plan days, next to the time already watched in the list
+  (watched videos cannot be selected, so ticking *Watched* moves a video's time from Length to Watched). From there you can clear the selection or export only those videos.
 - **CSV export** of the filtered videos, including the plan day and the viewing progress (Watched, Watched minutes).
   CSV import accepts this export and restores the ticked videos, so you can continue later without anything being stored.
 - **Light and dark theme** (follows the system until you switch it) and a phone layout with a menu drawer.

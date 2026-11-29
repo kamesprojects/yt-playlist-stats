@@ -33,13 +33,16 @@ export function renderSelection() {
 
   const { caps } = state;
   const length = sum(videos.map((v) => v.duration));
-  const watched = sum(videos.map(watchedSecondsOf));
-  const left = length - watched;
+  const left = length - sum(videos.map(watchedSecondsOf)); // a selected video can be partly watched
+  // Watched videos cannot be selected, so the watched time covers the whole list shown in the table:
+  // ticking "Watched" moves a video's time from Length to Watched.
+  const seen = state.filtered.filter((v) => watchedSecondsOf(v) > 0);
+  const watched = sum(seen.map(watchedSecondsOf));
   const hidden = videos.filter((v) => !state.filtered.includes(v)).length;
   const figures = [
     ["Selected", `${integer.format(videos.length)}${hidden ? `<small>${hidden} hidden by filters</small>` : ""}`],
-    ["Length", `${formatClock(left)}${watched ? `<small>of ${formatClock(length)}</small>` : ""}`],
-    ["Watched", formatClock(watched)],
+    ["Length", `${formatClock(left)}${left < length ? `<small>of ${formatClock(length)}</small>` : ""}`],
+    ["Watched", `${formatClock(watched)}${seen.length ? `<small>${integer.format(seen.length)} videos in the list</small>` : ""}`],
     ...(state.plan.speed !== 1 ? [[`Left at ${formatSpeed(state.plan.speed)}`, formatClock(left / state.plan.speed)]] : []),
     ...(caps.views ? [["Views", total(videos, (v) => v.views)]] : []),
     ...(caps.likes ? [["Likes", total(videos, (v) => v.likes)]] : []),
